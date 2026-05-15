@@ -224,6 +224,13 @@ class BFSDeepCrawlStrategy(DeepCrawlStrategy):
                 (item["url"], item["parent_url"])
                 for item in self._resume_state.get("pending", [])
             ]
+            # Restore the `visited ∩ pending = ∅` invariant. At snapshot
+            # time, link_discovery has already added each pending URL
+            # to both `visited` and `pending`, so rehydrating verbatim
+            # makes the level-loop skip every pending URL as if it had
+            # already been crawled. Subtract here so resume yields the
+            # pages the caller is asking for.
+            visited -= {url for url, _ in current_level}
             depths = dict(self._resume_state.get("depths", {}))
             self._pages_crawled = self._resume_state.get("pages_crawled", 0)
         else:
@@ -320,6 +327,9 @@ class BFSDeepCrawlStrategy(DeepCrawlStrategy):
                 (item["url"], item["parent_url"])
                 for item in self._resume_state.get("pending", [])
             ]
+            # Restore the `visited ∩ pending = ∅` invariant — same
+            # reasoning as in `_arun_batch`; see comment there.
+            visited -= {url for url, _ in current_level}
             depths = dict(self._resume_state.get("depths", {}))
             self._pages_crawled = self._resume_state.get("pages_crawled", 0)
         else:
